@@ -188,13 +188,26 @@ mod imp {
 
     use gpui_kit::Window;
 
+    #[cfg(windows)]
+    pub(super) fn move_to_trash(path: &Path) -> bool {
+        trash::delete(path).is_ok()
+    }
+
+    #[cfg(not(windows))]
     pub(super) fn move_to_trash(_path: &Path) -> bool {
         false
     }
 
     pub(super) fn set_dock_icon(_shown: Switch) {}
 
+    /// The user's preferred languages from the Windows display language settings.
+    #[cfg(windows)]
+    pub(super) fn preferred_languages() -> Vec<String> {
+        sys_locale::get_locales().collect()
+    }
+
     /// The user's preferred languages from the POSIX locale variables.
+    #[cfg(not(windows))]
     pub(super) fn preferred_languages() -> Vec<String> {
         ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
             .iter()
@@ -209,7 +222,7 @@ mod imp {
     }
 
     pub(super) fn print(_title: &str, _rtf: &str, _window: &Window) -> anyhow::Result<()> {
-        anyhow::bail!("printing is only available on macOS")
+        anyhow::bail!("printing is not available on this platform yet")
     }
 }
 

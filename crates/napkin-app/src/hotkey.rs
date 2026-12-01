@@ -97,7 +97,28 @@ fn key_token(key: &str) -> Option<String> {
     Some(token)
 }
 
+/// A shortcut as Windows users write it: `Ctrl+Alt+N`.
+#[cfg(windows)]
+pub(crate) fn display(shortcut: &str) -> String {
+    shortcut
+        .split('+')
+        .map(|part| match part.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" => "Ctrl".to_owned(),
+            "alt" | "option" => "Alt".to_owned(),
+            "shift" => "Shift".to_owned(),
+            "cmd" | "command" | "super" => "Win".to_owned(),
+            _ => part
+                .strip_prefix("Key")
+                .or_else(|| part.strip_prefix("Digit"))
+                .unwrap_or(part)
+                .to_uppercase(),
+        })
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
 /// A shortcut in Mac notation: `Alt+Cmd+N` becomes `⌥⌘N`.
+#[cfg(not(windows))]
 pub(crate) fn display(shortcut: &str) -> String {
     let mut symbols = String::new();
     let mut key = "";

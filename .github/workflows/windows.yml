@@ -1,0 +1,36 @@
+name: Windows
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Latest stable Rust (the runner image lags behind)
+        run: rustup update stable --no-self-update
+      - name: Locate fxc (gpui compiles its shaders at build time)
+        shell: pwsh
+        run: |
+          $fxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $fxc) { throw "fxc.exe not found" }
+          "GPUI_FXC_PATH=$($fxc.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release -p napkin-app -p napkin-cli
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/Napkin/cli | Out-Null
+          Copy-Item target/release/napkin-app.exe dist/Napkin/Napkin.exe
+          Copy-Item target/release/napkin.exe dist/Napkin/cli/napkin.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Napkin-Windows
+          path: dist/Napkin
+      - name: Tests
+        run: cargo test --workspace

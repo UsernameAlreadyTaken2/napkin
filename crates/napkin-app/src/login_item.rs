@@ -21,8 +21,24 @@ pub(crate) fn agent_path(launch_agents: &Path) -> PathBuf {
     launch_agents.join(format!("{LABEL}.plist"))
 }
 
-/// Installs or removes the agent so it matches `enabled`.
+/// Installs or removes the autostart entry so it matches `enabled`: on Windows a value under
+/// `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, unless sandboxed by `NAPKIN_HOME`.
+#[cfg(windows)]
 pub(crate) fn apply(launch_agents: &Path, enabled: Switch) -> anyhow::Result<()> {
+    if std::env::var_os(crate::paths::HOME_VARIABLE).is_some_and(|value| !value.is_empty()) {
+        return apply_agent(launch_agents, enabled);
+    }
+    windows_run_key::apply(enabled)
+}
+
+/// Installs or removes the agent so it matches `enabled`.
+#[cfg(not(windows))]
+pub(crate) fn apply(launch_agents: &Path, enabled: Switch) -> anyhow::Result<()> {
+    apply_agent(launch_agents, enabled)
+}
+
+/// Writes or removes the launch agent plist in `launch_agents`.
+fn apply_agent(launch_agents: &Path, enabled: Switch) -> anyhow::Result<()> {
     let path = agent_path(launch_agents);
     if !enabled.is_on() {
         return match fs::remove_file(&path) {
@@ -76,6 +92,39 @@ fn xml_escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+#[cfg(windows)]
+mod windows_run_key {
+    use std::os::windows::process::CommandExt as _;
+    use std::process::Command;
+
+    use anyhow::Context as _;
+
+    use crate::settings::Switch;
+
+    const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    const VALUE: &str = "Napkin";
+    /// Keeps `reg.exe` from flashing a console window.
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    pub(super) fn apply(enabled: Switch) -> anyhow::Result<()> {
+        let mut command = Command::new("reg");
+        if enabled.is_on() {
+            let executable = std::env::current_exe().context("locating the app")?;
+            command.args(["add", RUN_KEY, "/v", VALUE, "/t", "REG_SZ", "/f", "/d"]);
+            command.arg(format!("\"{}\"", executable.display()));
+        } else {
+            command.args(["delete", RUN_KEY, "/v", VALUE, "/f"]);
+        }
+        let status = command
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .context("running reg.exe")?;
+        // Deleting a value that is not there fails; that is the state we want anyway.
+        anyhow::ensure!(status.success() || !enabled.is_on(), "reg.exe failed: {status}");
+        Ok(())
+    }
 }
 
 #[cfg(test)]

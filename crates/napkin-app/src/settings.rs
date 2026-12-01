@@ -15,7 +15,11 @@ pub(crate) const DEFAULT_FONT_SIZE: f32 = 15.;
 /// Smallest and largest font size `⌘-` / `⌘+` reach.
 pub(crate) const FONT_SIZE_RANGE: (f32, f32) = (10., 36.);
 /// Numi's default global hotkey, ⌥⌘N, in `global-hotkey` notation.
+#[cfg(not(windows))]
 pub(crate) const DEFAULT_HOTKEY: &str = "Alt+Cmd+N";
+/// On Windows Ctrl+Alt+N, since the Windows key is reserved for the shell.
+#[cfg(windows)]
+pub(crate) const DEFAULT_HOTKEY: &str = "Ctrl+Alt+N";
 
 /// The state of an on/off setting, so call sites read `Switch::On` instead of a bare `true`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,7 +64,10 @@ impl FontChoice {
     pub(crate) fn family(self) -> &'static str {
         match self {
             Self::System => ".SystemUIFont",
+            #[cfg(not(windows))]
             Self::Monospace => "Menlo",
+            #[cfg(windows)]
+            Self::Monospace => "Consolas",
         }
     }
 }
