@@ -4,6 +4,9 @@
 //! `NAPKIN_HOME=<dir>` keeps notes, settings, caches, extensions and the login item in one
 //! folder; `NAPKIN_BACKGROUND=1` opens the window without focus and never activates the app.
 
+// Release builds on Windows start without a console window; debug builds keep it for error output.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod actions;
 mod app;
 mod editor;

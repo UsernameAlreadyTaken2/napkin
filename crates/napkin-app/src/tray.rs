@@ -65,9 +65,13 @@ impl MenuBarIcon {
                 .context("building the tray menu")?;
         }
         let icon = Icon::from_rgba(template_icon(), ICON_SIZE, ICON_SIZE).context("drawing the tray icon")?;
-        let tray = TrayIconBuilder::new()
-            .with_id("napkin")
-            .with_icon_templated(icon)
+        let builder = TrayIconBuilder::new().with_id("napkin");
+        // macOS tints a template icon for light and dark menu bars; Windows shows it as drawn.
+        #[cfg(target_os = "macos")]
+        let builder = builder.with_icon_templated(icon);
+        #[cfg(not(target_os = "macos"))]
+        let builder = builder.with_icon(icon);
+        let tray = builder
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
             .with_tooltip("Napkin")
@@ -104,6 +108,12 @@ impl MenuBarIcon {
 }
 
 /// A sheet of paper with an equals sign, as a black-on-transparent template image (RGBA).
+/// Icon colour: black template on macOS, white for the (usually dark) Windows taskbar.
+#[cfg(target_os = "macos")]
+const INK: u8 = 0;
+#[cfg(not(target_os = "macos"))]
+const INK: u8 = 255;
+
 fn template_icon() -> Vec<u8> {
     let size = f64::from(ICON_SIZE);
     let mut rgba = Vec::with_capacity(usize::try_from(ICON_SIZE * ICON_SIZE * 4).unwrap_or_default());
@@ -114,7 +124,7 @@ fn template_icon() -> Vec<u8> {
             let bar = |center_y: f64| capsule_distance(point, (12.5, center_y), (23.5, center_y), 1.5);
             let ink = sheet.min(bar(15.)).min(bar(21.));
             let coverage = (0.5 - ink).clamp(0., 1.);
-            rgba.extend_from_slice(&[0, 0, 0, unit_to_byte(coverage)]);
+            rgba.extend_from_slice(&[INK, INK, INK, unit_to_byte(coverage)]);
         }
     }
     rgba

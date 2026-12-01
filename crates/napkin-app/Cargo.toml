@@ -32,5 +32,9 @@ objc2-app-kit = "0.3"
 objc2-foundation = "0.3"
 raw-window-handle = "0.6"
 
+[target.'cfg(windows)'.dependencies]
+trash = "5"
+sys-locale = "0.3"
+
 [lints]
 workspace = true
