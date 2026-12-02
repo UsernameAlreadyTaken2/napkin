@@ -431,9 +431,17 @@ extensions" and "Open extensions folder".
 - `napkin` with stdin (or `-f file.numi`) evaluates a whole document and prints
   `line  → result` per line (`--results-only` prints just results, blank for none).
 - `--json` prints machine-readable output; `--refresh-rates` downloads rates first;
-  `--no-extensions`; `--precision N`; `--number-style english|german|swiss|french|plain`.
+  `--no-extensions`; `--precision N`; `--number-style english|german|swiss|french|plain`
+  (default from `$NAPKIN_NUMBER_STYLE`, else `english`; the option wins).
 - `--language <tag>` selects the input language (`de`, `zh-Hans`, a locale such as `de_DE`
   also works); the default `auto` uses `$NAPKIN_LANGUAGE`, else the system language like the
   app's "Automatic". The Alfred endpoint of the app uses the app's setting.
 - `napkin serve [--port 15055]` runs the Alfred-compatible HTTP endpoint headless.
+- `napkin` without arguments in a terminal (or `-i`, optionally with `-f file.numi` to continue
+  a note) starts an interactive prompt. All lines entered form one document, so variables,
+  `prev`, `sum` and `avg` refer to earlier lines. In a terminal each result is printed
+  right-aligned on the input row (bold green, errors red), or below it as `= result` when the
+  row leaves no room; piped, output is plain `= result` rows without escape codes. Commands:
+  `:list`, `:undo`, `:clear`, `:save FILE`, `:help`, `:quit` (Ctrl-D also quits, Ctrl-C
+  discards the current input). `-i` conflicts with `--json` and `--results-only`.
 - `integrations/alfred/`: an Alfred workflow (script filter calling `napkin`).

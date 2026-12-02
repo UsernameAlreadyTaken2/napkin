@@ -16,7 +16,10 @@ napkin-core.workspace = true
 napkin-rates.workspace = true
 napkin-extensions.workspace = true
 anyhow.workspace = true
-clap = { version = "4.6", features = ["derive"] }
+dirs.workspace = true
+rustyline = "17"
+terminal_size = "0.4"
+clap = { version = "4.6", features = ["derive", "env"] }
 percent-encoding = "2.3"
 serde.workspace = true
 serde_json.workspace = true

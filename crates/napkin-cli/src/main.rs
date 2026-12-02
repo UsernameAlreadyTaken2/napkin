@@ -5,11 +5,14 @@
 //! napkin < budget.numi             a document: `line  → result` per line
 //! napkin -f budget.numi --json     machine-readable
 //! napkin serve                     Numi's Alfred endpoint on 127.0.0.1:15055
+//! napkin                           interactive prompt (in a terminal)
+//! napkin -i -f budget.numi         continue a document interactively
 //! napkin --language de "5 Zoll in cm"   German words on top of English
 //! ```
 
 mod locale;
 mod output;
+mod repl;
 mod serve;
 mod setup;
 
@@ -19,7 +22,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::Context as _;
-use clap::{CommandFactory as _, Parser, Subcommand};
+use clap::{Parser, Subcommand};
 
 use crate::output::Format;
 use crate::setup::EngineArgs;
@@ -43,6 +46,10 @@ struct Cli {
     #[arg(long, conflicts_with = "json")]
     results_only: bool,
 
+    /// Keep prompting for lines after loading --file (the default without arguments in a terminal)
+    #[arg(short, long, conflicts_with_all = ["json", "results_only"])]
+    interactive: bool,
+
     /// Print machine-readable JSON (an object per expression, an array of them per document)
     #[arg(long)]
     json: bool,
@@ -60,9 +67,6 @@ enum Command {
         port: u16,
     },
 }
-
-/// Exit code for usage problems, as clap uses for invalid arguments.
-const USAGE_ERROR: u8 = 2;
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
@@ -109,21 +113,26 @@ fn run(cli: &Cli) -> anyhow::Result<ExitCode> {
         };
     }
 
-    let document = match &cli.file {
-        Some(path) => {
-            fs::read_to_string(path).with_context(|| format!("could not read {}", path.display()))?
-        }
-        None if io::stdin().is_terminal() => {
-            writeln!(stderr, "{}", Cli::command().render_help())?;
-            return Ok(ExitCode::from(USAGE_ERROR));
-        }
-        None => {
-            let mut document = String::new();
-            io::stdin()
-                .read_to_string(&mut document)
-                .context("could not read stdin")?;
-            document
-        }
+    if cli.interactive || (cli.file.is_none() && io::stdin().is_terminal()) {
+        let initial = match &cli.file {
+            Some(path) => {
+                Some(fs::read_to_string(path).with_context(|| format!("could not read {}", path.display()))?)
+            }
+            None => None,
+        };
+        repl::run(&engine, initial.as_deref(), &mut stdout)?;
+        stdout.flush()?;
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    let document = if let Some(path) = &cli.file {
+        fs::read_to_string(path).with_context(|| format!("could not read {}", path.display()))?
+    } else {
+        let mut document = String::new();
+        io::stdin()
+            .read_to_string(&mut document)
+            .context("could not read stdin")?;
+        document
     };
     // A final newline ends the last line rather than starting an empty one.
     let document = document.strip_suffix('\n').unwrap_or(&document);

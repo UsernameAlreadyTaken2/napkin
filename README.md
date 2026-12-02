@@ -98,7 +98,44 @@ napkin -f trip.numi               # every line with its result
 napkin --json "1 BTC in EUR"
 napkin --language de "5 Zoll in cm"   # 12.7 cm (default: the system language)
 napkin serve                      # Alfred-compatible HTTP endpoint without the app
+napkin                            # interactive prompt (see below)
 ```
+
+The command line tool also builds and runs on Linux.
+
+### Interactive mode
+
+Run `napkin` without arguments in a terminal to get a prompt that works like a note in the app:
+every line you enter stays in scope, so variables, `prev`, `sum` and `avg` keep working, and
+each result appears right-aligned on the line you typed.
+
+```text
+› rent = 1200 EUR                                     €1,200
+› utilities = 250 EUR                                   €250
+› rent + utilities                                    €1,450
+› prev * 12                                          €17,400
+```
+
+| Command | What |
+|---|---|
+| `:list` | Show the whole note with its results |
+| `:undo` | Remove the last line |
+| `:clear` | Start a new, empty note |
+| `:save FILE` | Write the note as a `.numi` file |
+| `:help` | List the commands |
+| `:quit`, Ctrl-D | Leave |
+
+`napkin -i -f trip.numi` continues an existing note. Input history (arrow keys) is kept across
+sessions in the user data folder.
+
+### Defaults from the environment
+
+| Variable | Instead of |
+|---|---|
+| `NAPKIN_LANGUAGE=de` | `--language de` (otherwise the system language) |
+| `NAPKIN_NUMBER_STYLE=german` | `--number-style german` (otherwise `english`) |
+
+Command line options win over the environment.
 
 An Alfred workflow lives in [`integrations/alfred`](integrations/alfred).
 

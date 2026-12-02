@@ -37,7 +37,13 @@ pub(crate) struct EngineArgs {
     language: Language,
 
     /// Digit grouping and decimal separator of input and results [default: english]
-    #[arg(long, global = true, value_name = "STYLE", value_enum)]
+    #[arg(
+        long,
+        global = true,
+        value_name = "STYLE",
+        value_enum,
+        env = "NAPKIN_NUMBER_STYLE"
+    )]
     number_style: Option<Style>,
 
     /// Print extension logs and rejected registrations to stderr
