@@ -29,6 +29,7 @@ impl Sandbox {
         command
             .env("HOME", self.home.path())
             .env("NAPKIN_LANGUAGE", "en")
+            .env_remove("NAPKIN_NUMBER_STYLE")
             .env("XDG_DATA_HOME", self.home.path().join("data"))
             .env("XDG_CACHE_HOME", self.home.path().join("cache"))
             .arg("--rates-cache")
@@ -114,6 +115,20 @@ fn language_and_number_style_options() {
         .output()
         .expect("napkin runs");
     assert_eq!(stdout(&auto), "1 Tag\n", "{}", stderr(&auto));
+    let from_env = sandbox
+        .napkin()
+        .env("NAPKIN_NUMBER_STYLE", "german")
+        .args(["--no-extensions", "1200.5 * 2"])
+        .output()
+        .expect("napkin runs");
+    assert_eq!(stdout(&from_env), "2.401\n", "{}", stderr(&from_env));
+    let flag_wins = sandbox
+        .napkin()
+        .env("NAPKIN_NUMBER_STYLE", "german")
+        .args(["--no-extensions", "--number-style", "english", "1200.5 * 2"])
+        .output()
+        .expect("napkin runs");
+    assert_eq!(stdout(&flag_wins), "2,401\n", "{}", stderr(&flag_wins));
     let english = sandbox.run(&["--no-extensions", "--language", "en", "1 month in days"]);
     assert_eq!(stdout(&english), "30.42 days\n", "{}", stderr(&english));
     let unknown = sandbox.run(&["--language", "xx", "1"]);
@@ -399,4 +414,67 @@ fn a_custom_rate_cache_is_used_and_left_alone() {
         "not json",
         "no refresh without --refresh-rates"
     );
+}
+
+#[test]
+fn interactive_keeps_earlier_lines_in_scope() {
+    let output = Sandbox::new().run_with_stdin(&["--no-extensions", "-i"], "x = 2\ny = 3\nx * y\nsum\n");
+    assert!(output.status.success(), "{}", stderr(&output));
+    let out = stdout(&output);
+    for want in ["  = 2\n", "  = 3\n", "  = 6\n", "  = 11\n"] {
+        assert!(out.contains(want), "missing {want:?} in {out:?}");
+    }
+}
+
+#[test]
+fn interactive_output_is_plain_when_piped() {
+    let output = Sandbox::new().run_with_stdin(&["--no-extensions", "-i"], "1 + 1\n:list\n");
+    let out = stdout(&output);
+    assert!(!out.contains('\x1b'), "no escape codes in {out:?}");
+}
+
+#[test]
+fn interactive_commands_edit_and_show_the_note() {
+    let output = Sandbox::new().run_with_stdin(
+        &["--no-extensions", "-i"],
+        "10\n20\n:undo\n30\n:list\n:clear\n:list\n:bogus\n:q\n99\n",
+    );
+    let out = stdout(&output);
+    assert!(out.contains("10   10\n30   30\n"), "list after undo in {out:?}");
+    assert!(out.contains("(empty note)"), "list after clear in {out:?}");
+    assert!(out.contains("unknown command :bogus"), "{out:?}");
+    assert!(!out.contains("= 99"), ":q stops reading: {out:?}");
+}
+
+#[test]
+fn interactive_continues_and_saves_a_file() {
+    let sandbox = Sandbox::new();
+    let note = sandbox.home.path().join("note.numi");
+    let copy = sandbox.home.path().join("copy.numi");
+    fs::write(&note, "a = 4\n").expect("write");
+    let output = sandbox.run_with_stdin(
+        &["--no-extensions", "-i", "-f", path_str(&note)],
+        &format!("a * 2\n:save {}\n", copy.display()),
+    );
+    let out = stdout(&output);
+    assert!(out.contains("a = 4   4\n"), "the file is listed first: {out:?}");
+    assert!(out.contains("  = 8\n"), "{out:?}");
+    assert_eq!(fs::read_to_string(&copy).expect("saved"), "a = 4\na * 2\n");
+}
+
+#[test]
+fn interactive_conflicts_with_machine_output() {
+    let output = Sandbox::new().run(&["-i", "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+}
+
+fn path_str(path: &Path) -> &str {
+    path.to_str().expect("UTF-8 temp path")
+}
+
+#[test]
+fn interactive_errors_are_shown_without_an_equals_sign() {
+    let output = Sandbox::new().run_with_stdin(&["--no-extensions", "-i"], "b = 3\n");
+    let out = stdout(&output);
+    assert!(out.contains("\n  `b` is a unit"), "{out:?}");
 }
