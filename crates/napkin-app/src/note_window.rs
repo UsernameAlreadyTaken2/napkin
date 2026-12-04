@@ -12,7 +12,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, AppContext as _, ClipboardItem, Context, Entity, FontWeight, InteractiveElement as _,
     IntoElement, ParentElement as _, PathPromptOptions, Render, SharedString, Styled as _, Subscription,
-    Task, Window, WindowControlArea, div, px,
+    Task, Window, WindowControlArea, div, px, rgb,
 };
 
 use crate::app::{self, Napkin};
@@ -494,8 +494,38 @@ impl NoteWindow {
         cx.write_to_clipboard(ClipboardItem::new_string(text.join("\n")));
     }
 
-    fn render_title(&self, palette: &crate::theme::Palette, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render_title(
+        &self,
+        palette: &crate::theme::Palette,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> impl IntoElement {
         let list_open = self.notes_list.is_some();
+        // `occlude` keeps the drag area from swallowing clicks on the button.
+        let notes = div().occlude().child(
+            Button::new("notes")
+                .ghost()
+                .small()
+                .icon(Icon::new(ExtraIcon::List).text_color(palette.muted))
+                .selected(list_open)
+                .tooltip("Notes (⌘L)")
+                .on_click(cx.listener(|this, _, window, cx| this.toggle_notes_list(window, cx))),
+        );
+        let controls = if cfg!(windows) {
+            div()
+                .absolute()
+                .right_0()
+                .top_0()
+                .h_full()
+                .flex()
+                .items_center()
+                .child(notes.mr(px(6.)))
+                .child(div().w(px(1.)).h(px(18.)).mr(px(2.)).bg(palette.border))
+                .child(caption_buttons(palette, window.is_maximized()))
+                .into_any_element()
+        } else {
+            div().absolute().right(px(8.)).top(px(5.)).child(notes).into_any_element()
+        };
         div()
             .id("title-bar")
             // macOS drags the transparent title bar natively; Windows hides its caption, so the
@@ -507,7 +537,8 @@ impl NoteWindow {
             .flex()
             .items_center()
             .justify_center()
-            .px(px(80.))
+            // Room for the buttons on the right, mirrored on the left to keep the title centred.
+            .px(px(if cfg!(windows) { 180. } else { 80. }))
             .child(
                 div()
                     .text_size(px(12.5))
@@ -517,19 +548,44 @@ impl NoteWindow {
                     .truncate()
                     .child(SharedString::from(self.title())),
             )
-            .child(
-                // `occlude` keeps the drag area from swallowing clicks on the button.
-                div().absolute().right(px(8.)).top(px(5.)).occlude().child(
-                    Button::new("notes")
-                        .ghost()
-                        .small()
-                        .icon(Icon::new(ExtraIcon::List).text_color(palette.muted))
-                        .selected(list_open)
-                        .tooltip("Notes (⌘L)")
-                        .on_click(cx.listener(|this, _, window, cx| this.toggle_notes_list(window, cx))),
-                ),
-            )
+            .child(controls)
     }
+}
+
+/// Minimise, maximise and close for Windows, whose own title bar Napkin hides. The control areas
+/// make Windows treat them as its caption buttons, snap layouts on maximise included.
+fn caption_buttons(palette: &crate::theme::Palette, maximized: bool) -> impl IntoElement {
+    // Glyphs of Segoe MDL2 Assets, which every Windows 10 and 11 ships.
+    let (maximize, restore, minimize, close) = ("\u{e922}", "\u{e923}", "\u{e921}", "\u{e8bb}");
+    let text = palette.text;
+    let hover = palette.text.opacity(0.08);
+    let button = |id: &'static str, glyph: &'static str, area: WindowControlArea| {
+        div()
+            .id(id)
+            .w(px(46.))
+            .h_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .occlude()
+            .font_family("Segoe MDL2 Assets")
+            .text_size(px(10.))
+            .text_color(text)
+            .window_control_area(area)
+            .child(glyph)
+    };
+    div()
+        .h_full()
+        .flex()
+        .child(button("minimize", minimize, WindowControlArea::Min).hover(move |style| style.bg(hover)))
+        .child(
+            button("maximize", if maximized { restore } else { maximize }, WindowControlArea::Max)
+                .hover(move |style| style.bg(hover)),
+        )
+        .child(
+            button("close", close, WindowControlArea::Close)
+                .hover(|style| style.bg(rgb(0xc4_2b_1c)).text_color(rgb(0xff_ff_ff))),
+        )
 }
 
 impl Render for NoteWindow {
@@ -568,7 +624,7 @@ impl Render for NoteWindow {
             .flex_col()
             .bg(palette.background)
             .text_color(palette.text)
-            .child(self.render_title(&palette, cx))
+            .child(self.render_title(&palette, window, cx))
             .child(editor)
             .children(overlay)
     }
