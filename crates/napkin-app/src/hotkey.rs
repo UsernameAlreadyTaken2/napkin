@@ -160,9 +160,22 @@ mod tests {
     }
 
     #[test]
-    fn the_default_parses_and_displays_like_a_mac_menu() {
+    fn the_default_parses() {
         assert!(crate::settings::DEFAULT_HOTKEY.parse::<HotKey>().is_ok());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn shortcuts_display_like_a_mac_menu() {
         assert_eq!(display("Alt+Cmd+N"), "⌥⌘N");
         assert_eq!(display("Ctrl+Shift+Space"), "⌃⇧SPACE");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn shortcuts_display_like_windows_writes_them() {
+        assert_eq!(display("Alt+Cmd+N"), "Alt+Win+N");
+        assert_eq!(display("Ctrl+Shift+Space"), "Ctrl+Shift+SPACE");
+        assert_eq!(display("Ctrl+Digit1"), "Ctrl+1");
     }
 }
