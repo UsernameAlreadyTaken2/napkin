@@ -404,9 +404,13 @@ const SPEED: &[(BaseDim, i8)] = &[(BaseDim::Length, 1), (BaseDim::Time, -1)];
 const TEMPERATURE: &[(BaseDim, i8)] = &[(BaseDim::Temperature, 1)];
 const ANGLE: &[(BaseDim, i8)] = &[(BaseDim::Angle, 1)];
 const DATA: &[(BaseDim, i8)] = &[(BaseDim::Data, 1)];
+const ENERGY: &[(BaseDim, i8)] = &[(BaseDim::Mass, 1), (BaseDim::Length, 2), (BaseDim::Time, -2)];
+const POWER: &[(BaseDim, i8)] = &[(BaseDim::Mass, 1), (BaseDim::Length, 2), (BaseDim::Time, -3)];
 
 /// Metres per inch.
 const INCH: f64 = 0.0254;
+/// One watt in base units: mass is counted in grams, so 1 W = 1000 g·m²/s³.
+const WATT: f64 = 1000.0;
 /// Seconds per day.
 const DAY: f64 = 86_400.0;
 /// Cubic metres per US liquid gallon.
@@ -991,6 +995,17 @@ fn specs() -> Vec<Spec> {
         // Data.
         symbol("b", "b", DATA, 1.0, &["b"], &["bit", "bits"], Prefixes::Data),
         symbol("B", "B", DATA, 8.0, &["B"], &["byte", "bytes"], Prefixes::Data),
+        // Power and energy. No joule: `J` already means years in German.
+        symbol("W", "W", POWER, WATT, &["W"], &["watt", "watts"], Prefixes::All),
+        symbol(
+            "Wh",
+            "Wh",
+            ENERGY,
+            WATT * 3600.0,
+            &["Wh"],
+            &["watt hour", "watt hours", "watthour", "watthours"],
+            Prefixes::All,
+        ),
     ]
 }
 
@@ -1242,6 +1257,12 @@ mod tests {
                 .map(|h| BUILTINS.def(h.index).symbol.clone()),
             Some("pm".into())
         );
+        let kwh = BUILTINS.lookup("kWh").expect("kWh");
+        assert_eq!(BUILTINS.def(kwh.index).scale, Scale::Factor(3.6e9));
+        for symbol in ["MWh", "GWh", "kW", "MW"] {
+            assert!(BUILTINS.lookup(symbol).is_some(), "{symbol}");
+        }
+        assert!(BUILTINS.lookup("kilowatt hours").is_some());
     }
 
     #[test]

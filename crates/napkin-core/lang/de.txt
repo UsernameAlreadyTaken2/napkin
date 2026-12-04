@@ -162,6 +162,9 @@ unit.B = Byte{,s}
 unit.km/h = Stundenkilometer, Kilometer pro Stunde
 show.knot = Knoten | Knoten
 
+# Power and energy (`Watt` is already the English name)
+unit.Wh = Wattstunde{,n}
+
 # Currencies
 # Adjectives take every ending they can have before the currency word: masculine currencies
 # (Dollar, Peso, Franc, Dinar, Rial) `{e,er,em,en}`, feminine ones (Krone, Rupie, Lira)

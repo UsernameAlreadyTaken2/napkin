@@ -156,6 +156,8 @@ All SI-based units accept every SI prefix, short and long, case-sensitive
   ×1024 (`KiB`, `MiB`, `GiB`, `TiB`). `1 GiB in MB` → `1,073.74 MB`.
 - **Speed and other compounds** fall out of dimension algebra: `km/h`, `mph`, `m/s`, `knot`.
 - **Frequency**: hertz (`Hz`, SI prefixes).
+- **Power and energy**: watt (`W`) and watt hour (`Wh`), SI prefixes (`kW`, `MW`, `kWh`, `MWh`,
+  `GWh`). `2 kW * 3 h in kWh` → `6 kWh`. No joule: `J` means years in German.
 
 Display: metric/SI, data and compound units use symbols (`cm`, `kg`, `GB`, `°C`, `km/h`, `m²`);
 US/imperial and time units use words, pluralised by value (`1 inch`, `70 inches`, `3 feet`,
