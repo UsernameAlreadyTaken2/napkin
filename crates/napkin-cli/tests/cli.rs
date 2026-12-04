@@ -264,6 +264,12 @@ fn broken_extensions_warn_but_never_stop_a_calculation() {
 }
 
 #[test]
+// Windows resolves the data folder through the shell API, not an environment variable, so the
+// sandbox cannot redirect it and the test would write into the real profile.
+#[cfg_attr(
+    windows,
+    ignore = "the data folder cannot be redirected to the sandbox on Windows"
+)]
 fn extensions_load_from_napkins_folder_by_default() {
     let sandbox = Sandbox::new();
     let napkin_dir = if cfg!(target_os = "macos") {
