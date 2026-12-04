@@ -139,17 +139,18 @@ mod tests {
         assert_eq!(arguments, ["/src/target/debug/napkin-app"]);
     }
 
+    // Exercises the plist writer directly: on Windows `apply` would touch the real Run key.
     #[test]
     fn enabling_writes_and_disabling_removes_the_agent() {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tmp/test-login-item");
         let _ = fs::remove_dir_all(&dir);
-        apply(&dir, Switch::On).expect("installed");
+        apply_agent(&dir, Switch::On).expect("installed");
         let plist = fs::read_to_string(agent_path(&dir)).expect("written");
         assert!(plist.contains("<string>com.neuhaus.napkin</string>"), "{plist}");
         assert!(plist.contains("<key>RunAtLoad</key>\n    <true/>"), "{plist}");
-        apply(&dir, Switch::Off).expect("removed");
+        apply_agent(&dir, Switch::Off).expect("removed");
         assert!(!agent_path(&dir).exists());
-        apply(&dir, Switch::Off).expect("removing twice is fine");
+        apply_agent(&dir, Switch::Off).expect("removing twice is fine");
     }
 
     #[test]

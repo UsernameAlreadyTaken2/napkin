@@ -169,8 +169,8 @@ mod tests {
         assert!(alphas.contains(&255), "some fully inked pixels");
         assert!(alphas.contains(&0), "some transparent pixels");
         assert!(
-            icon.chunks(4).all(|pixel| pixel[..3] == [0, 0, 0]),
-            "template icons are black"
+            icon.chunks(4).all(|pixel| pixel[..3] == [INK, INK, INK]),
+            "the icon is drawn in a single ink colour"
         );
     }
 

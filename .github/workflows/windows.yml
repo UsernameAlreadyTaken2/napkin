@@ -33,4 +33,4 @@ jobs:
           name: Napkin-Windows
           path: dist/Napkin
       - name: Tests
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
