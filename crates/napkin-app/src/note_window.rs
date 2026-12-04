@@ -8,10 +8,11 @@ use std::time::Duration;
 use gpui_kit::base::input::{EditorState, InputEvent};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Icon, Selectable as _, Sizable as _};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, AppContext as _, ClipboardItem, Context, Entity, FontWeight, InteractiveElement as _,
     IntoElement, ParentElement as _, PathPromptOptions, Render, SharedString, Styled as _, Subscription,
-    Task, Window, div, px,
+    Task, Window, WindowControlArea, div, px,
 };
 
 use crate::app::{self, Napkin};
@@ -497,6 +498,9 @@ impl NoteWindow {
         let list_open = self.notes_list.is_some();
         div()
             .id("title-bar")
+            // macOS drags the transparent title bar natively; Windows hides its caption, so the
+            // window can only be moved through an area marked here.
+            .when(cfg!(windows), |bar| bar.window_control_area(WindowControlArea::Drag))
             .h(px(TITLE_HEIGHT))
             .flex_none()
             .relative()
@@ -514,7 +518,8 @@ impl NoteWindow {
                     .child(SharedString::from(self.title())),
             )
             .child(
-                div().absolute().right(px(8.)).top(px(5.)).child(
+                // `occlude` keeps the drag area from swallowing clicks on the button.
+                div().absolute().right(px(8.)).top(px(5.)).occlude().child(
                     Button::new("notes")
                         .ghost()
                         .small()
