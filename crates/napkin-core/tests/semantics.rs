@@ -256,6 +256,10 @@ fn units_and_dimensions() {
             ("12 kWh / 4 h in kW", "3 kW"),
             ("3 kwh in Wh", "3,000 Wh"),
             ("1 MWH in KWH", "1,000 kWh"),
+            // Heat pump: the COP is heat out over electricity in.
+            ("heat = 12 kWh\npower = 3.2 kWh\nheat / power", "3.75"),
+            ("8000 kWh / 3.5", "2,285.71 kWh"),
+            ("€0.30/kWh * 2000 kWh", "€600"),
             ("1 em in pt", "12 pt"),
             ("asin 0.5", "30°"),
             ("cos 180", "-1"),
