@@ -1044,6 +1044,14 @@ impl Builtins {
         // German `qm` (Quadratmeter) means m², not quectometres.
         table.by_symbol.remove("qm");
         table.by_symbol.insert("Kb".to_owned(), table.by_symbol["kb"]);
+        // Energy and power are often typed without their capitals (`kwh`, `KWH`, `Mw`). A
+        // spelling that already is a unit keeps its meaning: `mWh` and `mW` stay milli.
+        for canonical in ["Wh", "kWh", "MWh", "GWh", "TWh", "kW", "MW", "GW", "TW"] {
+            let hit = table.by_symbol[canonical];
+            for spelling in casings(canonical) {
+                table.by_symbol.entry(spelling).or_insert(hit);
+            }
+        }
         table.max_words = table
             .by_name
             .keys()
@@ -1198,6 +1206,18 @@ impl Builtins {
     }
 }
 
+/// Every spelling of `text` with its ASCII letters in either case.
+fn casings(text: &str) -> Vec<String> {
+    text.chars().fold(vec![String::new()], |spellings, letter| {
+        let cases = [letter.to_ascii_lowercase(), letter.to_ascii_uppercase()];
+        let distinct = if cases[0] == cases[1] { &cases[..1] } else { &cases[..] };
+        spellings
+            .iter()
+            .flat_map(|start| distinct.iter().map(move |case| format!("{start}{case}")))
+            .collect()
+    })
+}
+
 fn dims(spec: &[(BaseDim, i8)]) -> Dimension {
     spec.iter().fold(Dimension::default(), |acc, &(base, exp)| {
         acc.mul_pow(&Dimension::of(base, exp), 1)
@@ -1263,6 +1283,26 @@ mod tests {
             assert!(BUILTINS.lookup(symbol).is_some(), "{symbol}");
         }
         assert!(BUILTINS.lookup("kilowatt hours").is_some());
+    }
+
+    #[test]
+    fn energy_units_accept_any_capitalisation() {
+        let found = |text| BUILTINS.lookup(text).map(|hit| BUILTINS.def(hit.index).symbol.clone());
+        for (typed, unit) in [
+            ("kwh", "kWh"),
+            ("KWH", "kWh"),
+            ("Kwh", "kWh"),
+            ("mwh", "MWh"),
+            ("MWH", "MWh"),
+            ("gwh", "GWh"),
+            ("wh", "Wh"),
+            ("kw", "kW"),
+            ("KW", "kW"),
+            ("mWh", "mWh"),
+            ("mW", "mW"),
+        ] {
+            assert_eq!(found(typed).as_deref(), Some(unit), "{typed}");
+        }
     }
 
     #[test]
